@@ -1,3 +1,12 @@
+// error.detail can be an Array and thus needs to be formatted before being displayed
+function formatErrorMessage(detail) {
+  if (typeof detail === "string") return detail
+  if (Array.isArray(detail)) {
+    return detail.map((err) => err?.msg || JSON.stringify(err)).join(", ")
+  }
+  return "The request failed. "
+}
+
 // Keep HTTP details and error handling in one place for the page functions.
 async function request(path, options = {}) {
   const response = await fetch(`/api${path}`, {
@@ -6,8 +15,8 @@ async function request(path, options = {}) {
   })
 
   if (!response.ok) {
-    const error = await response.json()
-    throw new Error(error.detail || "The request failed")
+    const error = await response.json().catch(() => ({}))
+    throw new Error(formatErrorMessage(error.detail))
   }
 
   return response.json()
